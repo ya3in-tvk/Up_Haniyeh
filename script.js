@@ -1110,57 +1110,72 @@ clearCompletedBtn.addEventListener("click", async function () {
   }
 });
 
-// ساخت نمایش یک کار
-
+// ساخت نمایش فشرده و بازشوندهٔ یک کار
 function createTaskElement(task) {
-  const item = document.createElement("div");
+  const item = document.createElement("article");
+  item.className = "task-item task-item-compact";
+  if (task.completed) item.classList.add("completed");
 
-  item.className = "task-item";
+  const main = document.createElement("div");
+  main.className = "task-item-main";
 
-  if (task.completed) {
-    item.classList.add("completed");
-  }
-
-  const info = document.createElement("div");
-
+  const heading = document.createElement("div");
+  heading.className = "task-item-heading";
   const title = document.createElement("h3");
-  title.textContent = task.title;
+  title.className = "task-item-title";
+  title.textContent = task.title || "بدون عنوان";
 
+  const summary = document.createElement("div");
+  summary.className = "task-item-summary";
+  const status = document.createElement("span");
+  status.className = `task-status-pill ${task.completed ? "is-complete" : "is-pending"}`;
+  status.textContent = task.completed ? "انجام‌شده" : "در انتظار";
+  const date = document.createElement("span");
+  date.className = "task-summary-date";
+  date.textContent = task.completed
+    ? `انجام: ${toPersianDate(task.completedDate)}`
+    : `موعد: ${toPersianDate(task.date)}`;
+  summary.append(status, date);
+  heading.append(title, summary);
+
+  const details = document.createElement("div");
+  details.className = "task-item-details";
+  details.hidden = true;
   const description = document.createElement("p");
+  description.className = "task-description";
   description.textContent = task.description || "بدون توضیحات";
-
   const dateLabel = document.createElement("p");
   dateLabel.className = "date-label";
-
   dateLabel.textContent = task.completed
     ? `تاریخ انجام: ${toPersianDate(task.completedDate)}`
     : `تاریخ موعد: ${toPersianDate(task.date)}`;
-
-  const difficultyNames = {
-    easy: "آسان",
-    medium: "متوسط",
-    hard: "سخت",
-  };
-
+  const difficultyNames = { easy: "آسان", medium: "متوسط", hard: "سخت" };
   const difficultyLabel = document.createElement("p");
-
   difficultyLabel.textContent = `سختی: ${difficultyNames[task.difficulty] || "نامشخص"} | امتیاز: ${task.points}`;
-
-  info.append(title, description, dateLabel, difficultyLabel);
+  details.append(description, dateLabel, difficultyLabel);
 
   const actions = document.createElement("div");
   actions.className = "task-actions";
+  const toggleButton = document.createElement("button");
+  toggleButton.type = "button";
+  toggleButton.className = "task-details-toggle";
+  toggleButton.setAttribute("aria-expanded", "false");
+  toggleButton.innerHTML = '<span class="task-toggle-arrow" aria-hidden="true">⌄</span><span class="task-toggle-label">جزئیات</span>';
+  toggleButton.addEventListener("click", () => {
+    const expanded = !details.hidden;
+    details.hidden = expanded;
+    toggleButton.setAttribute("aria-expanded", String(!expanded));
+    toggleButton.querySelector(".task-toggle-arrow").textContent = expanded ? "⌄" : "⌃";
+    toggleButton.querySelector(".task-toggle-label").textContent = expanded ? "جزئیات" : "بستن جزئیات";
+    item.classList.toggle("is-expanded", !expanded);
+  });
+  actions.appendChild(toggleButton);
 
   if (!task.completed) {
     const completeButton = document.createElement("button");
-
     completeButton.className = "complete-btn";
     completeButton.textContent = "انجام شد";
-
-    completeButton.addEventListener("click", function () {
-      completeTask(task.id);
-    });
-
+    completeButton.addEventListener("click", () => completeTask(task.id));
     actions.appendChild(completeButton);
   }
 
@@ -1168,24 +1183,17 @@ function createTaskElement(task) {
   editButton.type = "button";
   editButton.className = "edit-task-btn";
   editButton.textContent = "ویرایش";
-  editButton.addEventListener("click", function () {
-    editTask(task.id);
-  });
+  editButton.addEventListener("click", () => editTask(task.id));
   actions.appendChild(editButton);
 
   const deleteButton = document.createElement("button");
-
   deleteButton.className = "delete-btn";
   deleteButton.textContent = "حذف";
-
-  deleteButton.addEventListener("click", function () {
-    deleteTask(task.id);
-  });
-
+  deleteButton.addEventListener("click", () => deleteTask(task.id));
   actions.appendChild(deleteButton);
 
-  item.append(info, actions);
-
+  main.append(heading, details);
+  item.append(main, actions);
   return item;
 }
 
@@ -1367,10 +1375,59 @@ function initializeTaskGroupsUI() {
   groupCreateForm.append(groupNameInput, addGroupButton);
   groupToolbar.append(toolbarCopy, groupCreateForm);
 
+  const finder = document.createElement("div");
+  finder.className = "task-finder";
+  const searchInput = document.createElement("input");
+  searchInput.type = "search";
+  searchInput.id = "taskSearchInput";
+  searchInput.placeholder = "جست‌وجو در عنوان یا توضیحات کارها…";
+  searchInput.setAttribute("aria-label", "جست‌وجوی کارها");
+  const statusFilter = document.createElement("select");
+  statusFilter.id = "taskStatusFilter";
+  statusFilter.setAttribute("aria-label", "فیلتر وضعیت کارها");
+  [["all", "همهٔ کارها"], ["pending", "انجام‌نشده‌ها"], ["completed", "انجام‌شده‌ها"]].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    statusFilter.appendChild(option);
+  });
+  const expandAllButton = document.createElement("button");
+  expandAllButton.type = "button";
+  expandAllButton.className = "task-view-btn";
+  expandAllButton.textContent = "بازکردن جزئیات همه";
+  expandAllButton.addEventListener("click", () => {
+    taskGroupsBoard.querySelectorAll(".task-item-details").forEach((details) => { details.hidden = false; });
+    taskGroupsBoard.querySelectorAll(".task-details-toggle").forEach((button) => {
+      button.setAttribute("aria-expanded", "true");
+      button.querySelector(".task-toggle-arrow").textContent = "⌃";
+      button.querySelector(".task-toggle-label").textContent = "بستن جزئیات";
+      button.closest(".task-item")?.classList.add("is-expanded");
+    });
+  });
+  const collapseAllButton = document.createElement("button");
+  collapseAllButton.type = "button";
+  collapseAllButton.className = "task-view-btn";
+  collapseAllButton.textContent = "بستن جزئیات همه";
+  collapseAllButton.addEventListener("click", () => {
+    taskGroupsBoard.querySelectorAll(".task-item-details").forEach((details) => { details.hidden = true; });
+    taskGroupsBoard.querySelectorAll(".task-details-toggle").forEach((button) => {
+      button.setAttribute("aria-expanded", "false");
+      button.querySelector(".task-toggle-arrow").textContent = "⌄";
+      button.querySelector(".task-toggle-label").textContent = "جزئیات";
+      button.closest(".task-item")?.classList.remove("is-expanded");
+    });
+  });
+  const viewActions = document.createElement("div");
+  viewActions.className = "task-view-actions";
+  viewActions.append(expandAllButton, collapseAllButton);
+  finder.append(searchInput, statusFilter, viewActions);
+  searchInput.addEventListener("input", renderTasks);
+  statusFilter.addEventListener("change", renderTasks);
+
   const groupList = document.createElement("div");
   groupList.className = "task-groups-list";
 
-  taskGroupsBoard.append(groupToolbar, groupList);
+  taskGroupsBoard.append(groupToolbar, finder, groupList);
 
   // افزودن انتخاب گروه به فرم فعلی؛ سایر فیلدهای فرم دست‌نخورده می‌مانند.
   taskGroupSelect = document.createElement("select");
@@ -1478,18 +1535,25 @@ function renderTasks() {
     const groupList = taskGroupsBoard.querySelector(".task-groups-list");
     if (groupList) {
       groupList.innerHTML = "";
-
-      taskGroups.forEach((group) => {
-        const groupTasks = tasks.filter(
-          (task) => String(task.groupId || "") === String(group.id),
-        );
-        groupList.appendChild(createTaskGroupCard(group, groupTasks));
+      const query = (document.getElementById("taskSearchInput")?.value || "").trim().toLocaleLowerCase();
+      const statusFilter = document.getElementById("taskStatusFilter")?.value || "all";
+      const visibleTasks = tasks.filter((task) => {
+        const matchesText = !query || `${task.title || ""} ${task.description || ""}`.toLocaleLowerCase().includes(query);
+        const matchesStatus = statusFilter === "all" || (statusFilter === "completed" ? task.completed : !task.completed);
+        return matchesText && matchesStatus;
       });
 
-      const knownGroupIds = new Set(
-        taskGroups.map((group) => String(group.id)),
-      );
-      const ungroupedTasks = tasks.filter(
+      taskGroups.forEach((group) => {
+        const groupTasks = visibleTasks.filter(
+          (task) => String(task.groupId || "") === String(group.id),
+        );
+        if (groupTasks.length || (!query && statusFilter === "all")) {
+          groupList.appendChild(createTaskGroupCard(group, groupTasks));
+        }
+      });
+
+      const knownGroupIds = new Set(taskGroups.map((group) => String(group.id)));
+      const ungroupedTasks = visibleTasks.filter(
         (task) => !task.groupId || !knownGroupIds.has(String(task.groupId)),
       );
 
@@ -1506,8 +1570,14 @@ function renderTasks() {
       if (taskGroups.length === 0 && ungroupedTasks.length === 0) {
         const empty = document.createElement("p");
         empty.className = "task-groups-empty-state";
-        empty.textContent =
-          "هنوز گروهی نساخته‌ای. نام گروه را بالا وارد کن و «افزودن گروه» را بزن.";
+        empty.textContent = query || statusFilter !== "all"
+          ? "کاری با این جست‌وجو یا فیلتر پیدا نشد. عبارت یا وضعیت را تغییر بده."
+          : "هنوز گروهی نساخته‌ای. نام گروه را بالا وارد کن و «افزودن گروه» را بزن.";
+        groupList.appendChild(empty);
+      } else if ((query || statusFilter !== "all") && visibleTasks.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "task-groups-empty-state";
+        empty.textContent = "کاری با این جست‌وجو یا فیلتر پیدا نشد. عبارت یا وضعیت را تغییر بده.";
         groupList.appendChild(empty);
       }
     }
