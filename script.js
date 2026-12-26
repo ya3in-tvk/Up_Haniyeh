@@ -1911,14 +1911,8 @@ function renderReport() {
       if (!reminderGroups.has(groupName)) reminderGroups.set(groupName, []);
       reminderGroups.get(groupName).push({ reminder, linkedTask });
     });
-    let reminderSectionIndex = 1;
     reminderGroups.forEach((items, groupName) => {
-      addReportSection(
-        reportDocument,
-        "۳." + reminderSectionIndex + " «" + groupName + "»",
-        3,
-      );
-      reminderSectionIndex++;
+      addReportSection(reportDocument, "«" + groupName + "»", 3);
       items.forEach(({ reminder, linkedTask }, index) => {
         const entry = document.createElement("section");
         entry.className = "report-entry report-reminder-entry";
