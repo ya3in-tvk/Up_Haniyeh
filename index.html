@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Haniyeh | مدیریت کارها</title>
+
+    <link rel="stylesheet" href="style.css" />
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/css/persian-datepicker.min.css"
+    />
+  </head>
+
+  <body>
+    <header class="header">
+      <h1>Haniyeh 🌱</h1>
+      <p>هر روز یک قدم به موفقیت نزدیک‌تر شو!</p>
+    </header>
+
+    <main class="container">
+      <!-- داشبورد -->
+
+      <section class="dashboard">
+        <div class="stat-card">
+          <h3>کارهای امروز</h3>
+          <p id="totalTasks">۰</p>
+        </div>
+
+        <div class="stat-card">
+          <h3>کار های باقی مانده</h3>
+          <p id="completedTasks">۰</p>
+        </div>
+
+        <div class="stat-card">
+          <h3>امتیاز من</h3>
+          <p id="totalPoints">۰</p>
+        </div>
+      </section>
+
+      <!-- اتصال تلگرام -->
+
+      <section class="telegram-section">
+        <h2>📱 اتصال به تلگرام</h2>
+
+        <p>برای دریافت یادآوری کارها، حساب تلگرامت رو به حانیه متصل کن.</p>
+
+        <button id="telegramConnectBtn" class="primary-btn">
+          اتصال تلگرام
+        </button>
+
+        <p id="telegramStatus" aria-live="polite">
+          حساب تلگرام هنوز متصل نشده است.
+        </p>
+      </section>
+
+      <!-- مدیریت یادآورها -->
+
+      <section class="reminders-section">
+        <h2>🔔 یادآورهای من</h2>
+
+        <p>می‌تونی برای هر موضوعی که می‌خوای یادآور تلگرامی بسازی.</p>
+
+        <form id="reminderForm">
+          <input type="hidden" id="reminderId" />
+
+          <label for="reminderTitle">عنوان یادآور</label>
+          <input
+            type="text"
+            id="reminderTitle"
+            placeholder="مثلاً زمان مطالعه"
+            required
+          />
+
+          <label for="reminderMessage">توضیحات</label>
+          <textarea
+            id="reminderMessage"
+            placeholder="متن پیام یادآوری..."
+          ></textarea>
+
+          <label for="reminderType">تکرار یادآور</label>
+          <select id="reminderType">
+            <option value="once">فقط یک‌بار</option>
+            <option value="daily">هر روز</option>
+            <option value="weekly">روزهای مشخص هفته</option>
+          </select>
+
+          <div id="reminderOnceFields">
+            <label for="reminderDateTime">تاریخ و ساعت یادآوری</label>
+            <input type="datetime-local" id="reminderDateTime" />
+          </div>
+
+          <div id="reminderRecurringFields" style="display: none">
+            <label for="reminderTime">ساعت یادآوری</label>
+            <input type="time" id="reminderTime" />
+
+            <div id="reminderWeekdays">
+              <p>روزهای هفته:</p>
+
+              <label><input type="checkbox" value="6" /> شنبه</label>
+              <label><input type="checkbox" value="0" /> یکشنبه</label>
+              <label><input type="checkbox" value="1" /> دوشنبه</label>
+              <label><input type="checkbox" value="2" /> سه‌شنبه</label>
+              <label><input type="checkbox" value="3" /> چهارشنبه</label>
+              <label><input type="checkbox" value="4" /> پنجشنبه</label>
+              <label><input type="checkbox" value="5" /> جمعه</label>
+            </div>
+          </div>
+
+          <div class="reminder-form-buttons">
+            <button type="submit" id="saveReminderBtn" class="primary-btn">
+              ثبت یادآور
+            </button>
+
+            <button
+              type="button"
+              id="cancelReminderEditBtn"
+              class="secondary-btn"
+              style="display: none"
+            >
+              انصراف از ویرایش
+            </button>
+          </div>
+        </form>
+
+        <div class="reminder-list-section">
+          <h3>یادآورهای ثبت‌شده</h3>
+          <div id="remindersList">
+            <p class="empty-message">هنوز یادآوری ثبت نشده است.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- مدیریت کارها -->
+
+      <section class="tasks-section">
+        <div class="section-header">
+          <h2>کارهای من 📝</h2>
+
+          <div class="header-buttons">
+            <button id="addTaskBtn" class="primary-btn">
+              + افزودن کار جدید
+            </button>
+
+            <button id="clearCompletedBtn" class="secondary-btn">
+              پاک کردن کارهای انجام‌شده
+            </button>
+          </div>
+        </div>
+
+        <div class="task-category">
+          <h3>🔴 کارهای عقب‌افتاده</h3>
+          <div id="overdueTaskList"></div>
+        </div>
+
+        <div class="task-category">
+          <h3>📌 کارهای امروز</h3>
+          <div id="todayTaskList"></div>
+        </div>
+
+        <div class="task-category">
+          <h3>📅 کارهای آینده</h3>
+          <div id="futureTaskList"></div>
+        </div>
+
+        <div class="task-category">
+          <h3>✅ کارهای انجام‌شده</h3>
+          <div id="completedTaskList"></div>
+        </div>
+      </section>
+
+      <!-- پیام انگیزشی -->
+
+      <section class="motivation">
+        <h2>✨ پیام انگیزشی امروز</h2>
+
+        <p id="motivationMessage">
+          هر قدم کوچک، تو را به موفقیت نزدیک‌تر می‌کند!
+        </p>
+
+        <p id="feedbackMessage"></p>
+      </section>
+    </main>
+
+    <!-- پنجره افزودن کار -->
+
+    <div id="taskModal" class="modal">
+      <div class="modal-content">
+        <button id="closeModal" class="close-btn">×</button>
+
+        <h2>افزودن کار جدید</h2>
+
+        <form id="taskForm">
+          <label for="taskTitle">عنوان کار</label>
+          <input
+            type="text"
+            id="taskTitle"
+            placeholder="مثلاً مطالعه ساختمان داده"
+            required
+          />
+
+          <label for="taskDescription">توضیحات</label>
+          <textarea
+            id="taskDescription"
+            placeholder="توضیحات اختیاری..."
+          ></textarea>
+
+          <label for="taskDate">تاریخ انجام کار</label>
+          <input
+            type="text"
+            id="taskDate"
+            placeholder="انتخاب تاریخ شمسی"
+            autocomplete="off"
+            readonly
+            required
+          />
+
+          <label for="taskDifficulty">سختی کار</label>
+          <select id="taskDifficulty" required>
+            <option value="easy">آسان - ۵ امتیاز</option>
+            <option value="medium">متوسط - ۱۰ امتیاز</option>
+            <option value="hard">سخت - ۱۵ امتیاز</option>
+          </select>
+
+          <p id="pointsPreview">امتیاز این کار: ۵</p>
+
+          <!-- یادآور اختیاری کار -->
+
+          <div class="task-reminder-option">
+            <label class="reminder-toggle">
+              <input type="checkbox" id="taskReminderEnabled" />
+              برای این کار یادآور تلگرامی هم ثبت شود؟
+            </label>
+
+            <div id="taskReminderFields" style="display: none">
+              <label for="taskReminderType">تکرار یادآور</label>
+              <select id="taskReminderType">
+                <option value="once">فقط یک‌بار</option>
+                <option value="daily">هر روز</option>
+                <option value="weekly">روزهای مشخص هفته</option>
+              </select>
+
+              <div id="taskReminderOnceFields">
+                <label for="taskReminderDateTime"> تاریخ و ساعت یادآوری </label>
+                <input type="datetime-local" id="taskReminderDateTime" />
+              </div>
+
+              <div id="taskReminderRecurringFields" style="display: none">
+                <label for="taskReminderTime">ساعت یادآوری</label>
+                <input type="time" id="taskReminderTime" />
+
+                <div id="taskReminderWeekdays">
+                  <p>روزهای هفته:</p>
+
+                  <label><input type="checkbox" value="6" /> شنبه</label>
+                  <label><input type="checkbox" value="0" /> یکشنبه</label>
+                  <label><input type="checkbox" value="1" /> دوشنبه</label>
+                  <label><input type="checkbox" value="2" /> سه‌شنبه</label>
+                  <label><input type="checkbox" value="3" /> چهارشنبه</label>
+                  <label><input type="checkbox" value="4" /> پنجشنبه</label>
+                  <label><input type="checkbox" value="5" /> جمعه</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="primary-btn">ثبت کار</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- کتابخانه‌های تقویم شمسی -->
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/persian-date@1.1.0/dist/persian-date.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+
+    <!-- کد اصلی -->
+
+    <script src="script.js"></script>
+  </body>
+</html>
