@@ -1181,7 +1181,7 @@ function createTaskGroup(name) {
   const normalizedName = name.trim();
 
   if (!normalizedName) {
-    alert("لطفاً نام گروه یا درس را وارد کن.");
+    alert("لطفاً نام گروه را وارد کن.");
     return false;
   }
 
@@ -1246,7 +1246,7 @@ function deleteTaskGroup(groupId) {
     (task) => String(task.groupId || "") === String(groupId),
   );
   const warning = relatedTasks.length
-    ? `\n\n${relatedTasks.length} تکلیف این گروه به «بدون گروه» منتقل می‌شود. خود کارها حذف نمی‌شوند.`
+    ? `\n\n${relatedTasks.length} کار این گروه به «بدون گروه» منتقل می‌شود. خود کارها حذف نمی‌شوند.`
     : "";
 
   if (!confirm(`گروه «${group.name}» حذف شود؟${warning}`)) return;
@@ -1289,7 +1289,7 @@ function initializeTaskGroupsUI() {
   toolbarTitle.textContent = "گروه‌بندی کارها";
   const toolbarDescription = document.createElement("p");
   toolbarDescription.textContent =
-    "اول درس‌ها یا گروه‌ها را بساز؛ بعد هر تکلیف را داخل گروه خودش ثبت کن.";
+    "ابتدا گروه‌ها را بساز؛ بعد هر کار را در گروه مربوط به خودش ثبت کن.";
   toolbarCopy.append(toolbarTitle, toolbarDescription);
 
   const groupCreateForm = document.createElement("form");
@@ -1304,7 +1304,7 @@ function initializeTaskGroupsUI() {
   groupNameInput.type = "text";
   groupNameInput.maxLength = 100;
   groupNameInput.placeholder = "مثلاً: ساختمان داده و الگوریتم";
-  groupNameInput.setAttribute("aria-label", "نام گروه یا درس جدید");
+  groupNameInput.setAttribute("aria-label", "نام گروه جدید");
 
   const addGroupButton = document.createElement("button");
   addGroupButton.type = "submit";
@@ -1323,16 +1323,16 @@ function initializeTaskGroupsUI() {
   taskGroupSelect = document.createElement("select");
   taskGroupSelect.id = "taskGroupSelect";
   taskGroupSelect.name = "taskGroupId";
-  taskGroupSelect.setAttribute("aria-label", "گروه تکلیف");
+  taskGroupSelect.setAttribute("aria-label", "گروه کار");
 
   const groupField = document.createElement("div");
   groupField.className = "task-group-select-wrap";
   const groupLabel = document.createElement("label");
   groupLabel.htmlFor = "taskGroupSelect";
-  groupLabel.textContent = "درس / گروه این تکلیف";
+  groupLabel.textContent = "گروه کار";
   const groupHint = document.createElement("p");
   groupHint.className = "task-group-select-hint";
-  groupHint.textContent = "تکلیف در گروه انتخاب‌شده نمایش داده می‌شود.";
+  groupHint.textContent = "کار در گروه انتخاب‌شده نمایش داده می‌شود.";
   groupField.append(groupLabel, taskGroupSelect, groupHint);
   taskForm.insertBefore(groupField, taskForm.firstChild);
 
@@ -1354,7 +1354,7 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
   const completedCount = groupTasks.filter((task) => task.completed).length;
   const progress = document.createElement("p");
   progress.className = "task-group-progress";
-  progress.textContent = `${groupTasks.length} تکلیف · ${completedCount} انجام‌شده`;
+  progress.textContent = `${groupTasks.length} کار · ${completedCount} انجام‌شده`;
   titleArea.append(title, progress);
 
   const actions = document.createElement("div");
@@ -1385,7 +1385,7 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
     const empty = document.createElement("p");
     empty.className = "task-group-empty";
     empty.textContent =
-      "هنوز تکلیفی در این گروه ثبت نشده است. از دکمه «افزودن کار» برای ثبت تکلیف استفاده کن.";
+      "هنوز کاری در این گروه ثبت نشده است. از دکمه «افزودن کار» برای ثبت کار استفاده کن.";
     taskList.appendChild(empty);
   } else {
     const orderedTasks = [
@@ -1454,7 +1454,7 @@ function renderTasks() {
         const empty = document.createElement("p");
         empty.className = "task-groups-empty-state";
         empty.textContent =
-          "هنوز گروهی نساخته‌ای. نام درس را بالا وارد کن و «افزودن گروه» را بزن.";
+          "هنوز گروهی نساخته‌ای. نام گروه را بالا وارد کن و «افزودن گروه» را بزن.";
         groupList.appendChild(empty);
       }
     }
@@ -1463,6 +1463,186 @@ function renderTasks() {
   updateTaskGroupSelect();
   showDailyMessage();
 }
+
+// ==============================
+// گزارش کامل کارها و یادآورها
+// ==============================
+
+const reportPage = document.getElementById("reportPage");
+const reportDocument = document.getElementById("reportDocument");
+const openReportBtn = document.getElementById("openReportBtn");
+const closeReportBtn = document.getElementById("closeReportBtn");
+const refreshReportBtn = document.getElementById("refreshReportBtn");
+const printReportBtn = document.getElementById("printReportBtn");
+
+function reportText(tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = value == null || value === "" ? "—" : String(value);
+  return element;
+}
+
+function getTaskGroupName(task) {
+  const group = taskGroups.find((item) => String(item.id) === String(task.groupId || ""));
+  return group ? group.name : "بدون گروه";
+}
+
+function getReminderScheduleText(reminder) {
+  if (reminder.schedule_type === "once") {
+    const timestamp = reminder.scheduled_at ? Math.floor(new Date(reminder.scheduled_at).getTime() / 1000) : null;
+    return "یک‌بار در " + (timestamp ? formatIranTimestamp(timestamp) : "زمان نامشخص");
+  }
+  if (reminder.schedule_type === "daily") {
+    return "هر روز، ساعت " + (reminder.time_of_day || "نامشخص");
+  }
+  const dayNames = { 0: "یکشنبه", 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه", 4: "پنجشنبه", 5: "جمعه", 6: "شنبه" };
+  let days = [];
+  try { days = JSON.parse(reminder.weekdays || "[]"); } catch (_) { days = []; }
+  return "هر هفته: " + (days.map((day) => dayNames[day] || day).join("، ") || "روز مشخص نشده") + "؛ ساعت " + (reminder.time_of_day || "نامشخص");
+}
+
+function addReportSection(parent, title, level = 2) {
+  const heading = reportText("h" + level, "report-heading report-heading-level-" + level, title);
+  parent.appendChild(heading);
+  return heading;
+}
+
+function renderReport() {
+  if (!reportDocument) return;
+  reportDocument.innerHTML = "";
+
+  const now = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    timeZone: "Asia/Tehran", dateStyle: "full", timeStyle: "short"
+  }).format(new Date());
+
+  const completed = tasks.filter((task) => task.completed);
+  const pending = tasks.filter((task) => !task.completed);
+  const overdue = pending.filter((task) => task.date && task.date < getToday());
+
+  reportDocument.appendChild(reportText("p", "report-kicker", "HANIYEH | گزارش مدیریتی"));
+  reportDocument.appendChild(reportText("h1", "report-title", "گزارش کامل کارها و یادآورها"));
+  reportDocument.appendChild(reportText("p", "report-generated", "زمان تهیه گزارش: " + now + " (تهران)"));
+
+  addReportSection(reportDocument, "۱. خلاصه وضعیت", 2);
+  const stats = document.createElement("div");
+  stats.className = "report-stats-grid";
+  [
+    ["کل کارها", tasks.length],
+    ["کارهای انجام‌شده", completed.length],
+    ["کارهای انجام‌نشده", pending.length],
+    ["کارهای عقب‌افتاده", overdue.length],
+    ["کل یادآورها", getSessionToken() ? reminders.length : "—"],
+    ["گروه‌های ثبت‌شده", taskGroups.length],
+  ].forEach(([label, value]) => {
+    const card = document.createElement("div");
+    card.className = "report-stat-card";
+    card.append(reportText("span", "report-stat-label", label), reportText("strong", "report-stat-value", value));
+    stats.appendChild(card);
+  });
+  reportDocument.appendChild(stats);
+
+  addReportSection(reportDocument, "۲. کارها به تفکیک گروه", 2);
+  const groups = [...taskGroups.map((group) => ({ id: String(group.id), name: group.name })), { id: "__ungrouped__", name: "بدون گروه" }];
+  let taskHeadingIndex = 1;
+  groups.forEach((group) => {
+    const groupTasks = tasks.filter((task) => {
+      if (group.id === "__ungrouped__") return !task.groupId || !taskGroups.some((known) => String(known.id) === String(task.groupId));
+      return String(task.groupId || "") === group.id;
+    }).sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999")));
+    if (!groupTasks.length) return;
+    addReportSection(reportDocument, "۲." + taskHeadingIndex + " «" + group.name + "»", 3);
+    taskHeadingIndex++;
+    groupTasks.forEach((task, index) => {
+      const entry = document.createElement("section");
+      entry.className = "report-entry";
+      entry.appendChild(reportText("h4", "report-entry-title", (index + 1) + ". " + task.title));
+      const details = document.createElement("dl");
+      details.className = "report-details";
+      const pairs = [
+        ["وضعیت", task.completed ? "انجام‌شده" : (task.date && task.date < getToday() ? "انجام‌نشده؛ موعد گذشته" : "انجام‌نشده")],
+        ["گروه", getTaskGroupName(task)],
+        ["تاریخ موعد", task.date ? toPersianDate(task.date) : "ثبت نشده"],
+        ["تاریخ انجام", task.completedDate ? toPersianDate(task.completedDate) : "—"],
+        ["سختی", ({ easy: "آسان", medium: "متوسط", hard: "سخت" })[task.difficulty] || "نامشخص"],
+        ["امتیاز", task.points == null ? "—" : task.points],
+        ["توضیحات", task.description || "بدون توضیحات"],
+      ];
+      pairs.forEach(([label, value]) => {
+        details.append(reportText("dt", "", label), reportText("dd", "", value));
+      });
+      entry.appendChild(details);
+      const linkedReminders = reminders.filter((reminder) => String(reminder.task_id || "") === String(task.id));
+      entry.appendChild(reportText("p", "report-linked-reminders", linkedReminders.length ? "یادآورهای مرتبط: " + linkedReminders.map((item) => item.title).join("، ") : "یادآور مرتبط: ندارد"));
+      reportDocument.appendChild(entry);
+    });
+  });
+  if (tasks.length === 0) reportDocument.appendChild(reportText("p", "report-empty", "هنوز کاری ثبت نشده است."));
+
+  addReportSection(reportDocument, "۳. فهرست کامل یادآورها", 2);
+  if (!getSessionToken()) {
+    reportDocument.appendChild(reportText("p", "report-notice", "برای نمایش یادآورهای ثبت‌شده، ابتدا حساب تلگرام را متصل کن. در حال حاضر امکان دریافت فهرست یادآورها وجود ندارد."));
+  } else if (reminders.length === 0) {
+    reportDocument.appendChild(reportText("p", "report-empty", "یادآوری ثبت نشده است."));
+  } else {
+    const reminderGroups = new Map();
+    reminders.forEach((reminder) => {
+      const linkedTask = tasks.find((task) => String(task.id) === String(reminder.task_id || ""));
+      const groupName = linkedTask ? getTaskGroupName(linkedTask) : "یادآور مستقل";
+      if (!reminderGroups.has(groupName)) reminderGroups.set(groupName, []);
+      reminderGroups.get(groupName).push({ reminder, linkedTask });
+    });
+    let reminderSectionIndex = 1;
+    reminderGroups.forEach((items, groupName) => {
+      addReportSection(reportDocument, "۳." + reminderSectionIndex + " «" + groupName + "»", 3);
+      reminderSectionIndex++;
+      items.forEach(({ reminder, linkedTask }, index) => {
+        const entry = document.createElement("section");
+        entry.className = "report-entry report-reminder-entry";
+        entry.appendChild(reportText("h4", "report-entry-title", (index + 1) + ". " + (reminder.title || "یادآور بدون عنوان")));
+        const details = document.createElement("dl");
+        details.className = "report-details";
+        const nextRun = reminder.next_run_at ? formatIranTimestamp(reminder.next_run_at) : "نامشخص";
+        [
+          ["گروه", groupName],
+          ["کار مرتبط", linkedTask ? linkedTask.title : "یادآور مستقل"],
+          ["زمان‌بندی", getReminderScheduleText(reminder)],
+          ["ارسال بعدی", nextRun],
+          ["متن یادآور", reminder.message || "بدون توضیحات"],
+        ].forEach(([label, value]) => details.append(reportText("dt", "", label), reportText("dd", "", value)));
+        entry.appendChild(details);
+        reportDocument.appendChild(entry);
+      });
+    });
+  }
+
+  addReportSection(reportDocument, "۴. یادداشت", 2);
+  reportDocument.appendChild(reportText("p", "report-footnote", "تاریخ‌های کارها بر اساس اطلاعات ثبت‌شده در برنامه نمایش داده می‌شوند. ساعت دقیق فقط برای یادآورهایی نمایش داده می‌شود که زمان‌بندی آن‌ها در سیستم ثبت شده است."));
+}
+
+async function openReport() {
+  if (getSessionToken()) {
+    try { await loadReminders(); } catch (_) { /* وضعیت یادآورها در گزارش مشخص می‌شود */ }
+  }
+  renderReport();
+  reportPage.classList.add("is-open");
+  reportPage.setAttribute("aria-hidden", "false");
+  document.body.classList.add("report-open");
+  reportPage.scrollTop = 0;
+}
+
+function closeReport() {
+  reportPage.classList.remove("is-open");
+  reportPage.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("report-open");
+}
+
+openReportBtn?.addEventListener("click", openReport);
+closeReportBtn?.addEventListener("click", closeReport);
+refreshReportBtn?.addEventListener("click", async () => {
+  if (getSessionToken()) await loadReminders();
+  renderReport();
+});
+printReportBtn?.addEventListener("click", () => window.print());
 
 // اجرای اولیه
 
