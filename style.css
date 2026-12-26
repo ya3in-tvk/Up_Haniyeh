@@ -1738,3 +1738,48 @@ body.report-open { overflow: hidden; }
   .task-item-heading { align-items: flex-start; }
   .task-item-summary { justify-content: flex-start; }
 }
+
+/* جمع‌وجور کردن یادآورها: عنوان و زمان‌بندی همیشه دیده شوند، جزئیات بسته باشند. */
+.reminder-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.reminder-item-header h4 { margin: 0; overflow-wrap: anywhere; }
+.reminder-details-toggle,
+.task-group-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: rgba(182, 155, 255, 0.1);
+  color: #c5a8ff;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.reminder-details-toggle:hover,
+.task-group-collapse-btn:hover {
+  background: rgba(182, 155, 255, 0.2);
+  border-color: rgba(182, 155, 255, 0.5);
+}
+.reminder-item-details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.reminder-item-details[hidden],
+.task-group-task-list[hidden] { display: none !important; }
+.reminder-item.is-expanded,
+.task-group-card.is-expanded { border-color: rgba(182, 155, 255, 0.42); }
+.task-group-collapse-btn { order: -1; }
+@media (max-width: 640px) {
+  .task-group-card-header { align-items: flex-start; }
+  .task-group-management-actions { justify-content: flex-start; }
+  .task-group-collapse-btn { order: 0; }
+}
