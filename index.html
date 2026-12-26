@@ -59,76 +59,89 @@
       <!-- مدیریت یادآورها -->
 
       <section class="reminders-section">
-        <h2>🔔 یادآورهای من</h2>
+        <div class="section-collapsible-header">
+          <h2>🔔 یادآورهای من</h2>
+          <button
+            type="button"
+            class="section-collapse-btn"
+            data-target="remindersSectionBody"
+            aria-expanded="true"
+          >
+            <span aria-hidden="true">⌃</span>
+            <span>جمع کردن</span>
+          </button>
+        </div>
 
-        <p>می‌تونی برای هر موضوعی که می‌خوای یادآور تلگرامی بسازی.</p>
+        <div id="remindersSectionBody" class="section-collapsible-body">
+          <p>می‌تونی برای هر موضوعی که می‌خوای یادآور تلگرامی بسازی.</p>
 
-        <form id="reminderForm">
-          <input type="hidden" id="reminderId" />
+          <form id="reminderForm">
+            <input type="hidden" id="reminderId" />
 
-          <label for="reminderTitle">عنوان یادآور</label>
-          <input
-            type="text"
-            id="reminderTitle"
-            placeholder="مثلاً زمان مطالعه"
-            required
-          />
+            <label for="reminderTitle">عنوان یادآور</label>
+            <input
+              type="text"
+              id="reminderTitle"
+              placeholder="مثلاً زمان مطالعه"
+              required
+            />
 
-          <label for="reminderMessage">توضیحات</label>
-          <textarea
-            id="reminderMessage"
-            placeholder="متن پیام یادآوری..."
-          ></textarea>
+            <label for="reminderMessage">توضیحات</label>
+            <textarea
+              id="reminderMessage"
+              placeholder="متن پیام یادآوری..."
+            ></textarea>
 
-          <label for="reminderType">تکرار یادآور</label>
-          <select id="reminderType">
-            <option value="once">فقط یک‌بار</option>
-            <option value="daily">هر روز</option>
-            <option value="weekly">روزهای مشخص هفته</option>
-          </select>
+            <label for="reminderType">تکرار یادآور</label>
+            <select id="reminderType">
+              <option value="once">فقط یک‌بار</option>
+              <option value="daily">هر روز</option>
+              <option value="weekly">روزهای مشخص هفته</option>
+            </select>
 
-          <div id="reminderOnceFields">
-            <label for="reminderDateTime">تاریخ و ساعت یادآوری</label>
-            <input type="datetime-local" id="reminderDateTime" />
-          </div>
-
-          <div id="reminderRecurringFields" style="display: none">
-            <label for="reminderTime">ساعت یادآوری</label>
-            <input type="time" id="reminderTime" />
-
-            <div id="reminderWeekdays">
-              <p>روزهای هفته:</p>
-
-              <label><input type="checkbox" value="6" /> شنبه</label>
-              <label><input type="checkbox" value="0" /> یکشنبه</label>
-              <label><input type="checkbox" value="1" /> دوشنبه</label>
-              <label><input type="checkbox" value="2" /> سه‌شنبه</label>
-              <label><input type="checkbox" value="3" /> چهارشنبه</label>
-              <label><input type="checkbox" value="4" /> پنجشنبه</label>
-              <label><input type="checkbox" value="5" /> جمعه</label>
+            <div id="reminderOnceFields">
+              <label for="reminderDateTime">تاریخ و ساعت یادآوری</label>
+              <input type="datetime-local" id="reminderDateTime" />
             </div>
-          </div>
 
-          <div class="reminder-form-buttons">
-            <button type="submit" id="saveReminderBtn" class="primary-btn">
-              ثبت یادآور
-            </button>
+            <div id="reminderRecurringFields" style="display: none">
+              <label for="reminderTime">ساعت یادآوری</label>
+              <input type="time" id="reminderTime" />
 
-            <button
-              type="button"
-              id="cancelReminderEditBtn"
-              class="secondary-btn"
-              style="display: none"
-            >
-              انصراف از ویرایش
-            </button>
-          </div>
-        </form>
+              <div id="reminderWeekdays">
+                <p>روزهای هفته:</p>
 
-        <div class="reminder-list-section">
-          <h3>یادآورهای ثبت‌شده</h3>
-          <div id="remindersList">
-            <p class="empty-message">هنوز یادآوری ثبت نشده است.</p>
+                <label><input type="checkbox" value="6" /> شنبه</label>
+                <label><input type="checkbox" value="0" /> یکشنبه</label>
+                <label><input type="checkbox" value="1" /> دوشنبه</label>
+                <label><input type="checkbox" value="2" /> سه‌شنبه</label>
+                <label><input type="checkbox" value="3" /> چهارشنبه</label>
+                <label><input type="checkbox" value="4" /> پنجشنبه</label>
+                <label><input type="checkbox" value="5" /> جمعه</label>
+              </div>
+            </div>
+
+            <div class="reminder-form-buttons">
+              <button type="submit" id="saveReminderBtn" class="primary-btn">
+                ثبت یادآور
+              </button>
+
+              <button
+                type="button"
+                id="cancelReminderEditBtn"
+                class="secondary-btn"
+                style="display: none"
+              >
+                انصراف از ویرایش
+              </button>
+            </div>
+          </form>
+
+          <div class="reminder-list-section">
+            <h3>یادآورهای ثبت‌شده</h3>
+            <div id="remindersList">
+              <p class="empty-message">هنوز یادآوری ثبت نشده است.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -137,7 +150,18 @@
 
       <section class="tasks-section">
         <div class="section-header">
-          <h2>کارهای من 📝</h2>
+          <div class="section-collapsible-header">
+            <h2>کارهای من 📝</h2>
+            <button
+              type="button"
+              class="section-collapse-btn"
+              data-target="tasksSectionBody"
+              aria-expanded="true"
+            >
+              <span aria-hidden="true">⌃</span>
+              <span>جمع کردن</span>
+            </button>
+          </div>
 
           <div class="header-buttons">
             <button id="addTaskBtn" class="primary-btn">
@@ -153,24 +177,26 @@
           </div>
         </div>
 
-        <div class="task-category">
-          <h3>🔴 کارهای عقب‌افتاده</h3>
-          <div id="overdueTaskList"></div>
-        </div>
+        <div id="tasksSectionBody" class="section-collapsible-body">
+          <div class="task-category">
+            <h3>🔴 کارهای عقب‌افتاده</h3>
+            <div id="overdueTaskList"></div>
+          </div>
 
-        <div class="task-category">
-          <h3>📌 کارهای امروز</h3>
-          <div id="todayTaskList"></div>
-        </div>
+          <div class="task-category">
+            <h3>📌 کارهای امروز</h3>
+            <div id="todayTaskList"></div>
+          </div>
 
-        <div class="task-category">
-          <h3>📅 کارهای آینده</h3>
-          <div id="futureTaskList"></div>
-        </div>
+          <div class="task-category">
+            <h3>📅 کارهای آینده</h3>
+            <div id="futureTaskList"></div>
+          </div>
 
-        <div class="task-category">
-          <h3>✅ کارهای انجام‌شده</h3>
-          <div id="completedTaskList"></div>
+          <div class="task-category">
+            <h3>✅ کارهای انجام‌شده</h3>
+            <div id="completedTaskList"></div>
+          </div>
         </div>
       </section>
 
@@ -190,10 +216,16 @@
     <!-- صفحه گزارش کامل -->
     <section id="reportPage" class="report-page" aria-hidden="true">
       <div class="report-toolbar">
-        <button type="button" id="closeReportBtn" class="secondary-btn">← بازگشت به برنامه</button>
+        <button type="button" id="closeReportBtn" class="secondary-btn">
+          ← بازگشت به برنامه
+        </button>
         <div class="report-toolbar-actions">
-          <button type="button" id="refreshReportBtn" class="secondary-btn">به‌روزرسانی گزارش</button>
-          <button type="button" id="printReportBtn" class="primary-btn">چاپ / ذخیره PDF</button>
+          <button type="button" id="refreshReportBtn" class="secondary-btn">
+            به‌روزرسانی گزارش
+          </button>
+          <button type="button" id="printReportBtn" class="primary-btn">
+            چاپ / ذخیره PDF
+          </button>
         </div>
       </div>
       <article id="reportDocument" class="report-document">
