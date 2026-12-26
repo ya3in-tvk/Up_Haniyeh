@@ -554,7 +554,7 @@ reminderForm.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   if (!getSessionToken()) {
-    alert("ابتدا حساب تلگرامت رو به هانیه متصل کن.");
+    alert("ابتدا حساب تلگرامت رو به حانیه متصل کن.");
     return;
   }
 
@@ -963,7 +963,7 @@ taskForm.addEventListener("submit", async function (event) {
   }
 
   if (taskReminderEnabled.checked && !getSessionToken()) {
-    alert("برای ثبت یادآور، ابتدا تلگرام را به هانیه متصل کن.");
+    alert("برای ثبت یادآور، ابتدا تلگرام را به حانیه متصل کن.");
     return;
   }
 
