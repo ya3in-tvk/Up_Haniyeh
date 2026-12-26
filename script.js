@@ -114,6 +114,7 @@ let taskGroups = Array.isArray(savedData.taskGroups)
   ? savedData.taskGroups
   : [];
 let taskGroupSelect = null;
+let editingTaskId = null;
 let score = Number(savedData.score) || 0;
 
 // تبدیل ارقام فارسی و عربی به انگلیسی
@@ -829,6 +830,11 @@ initializeDatepicker();
 // باز کردن پنجره افزودن کار
 
 addTaskBtn.addEventListener("click", function () {
+  editingTaskId = null;
+  const modalHeading = taskModal.querySelector(".modal-content h2");
+  if (modalHeading) modalHeading.textContent = "افزودن کار جدید";
+  const submitButton = taskForm.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.textContent = "ثبت کار";
   taskForm.reset();
   updateTaskGroupSelect();
 
@@ -859,6 +865,11 @@ addTaskBtn.addEventListener("click", function () {
 
 function closeTaskModal() {
   taskModal.style.display = "none";
+  editingTaskId = null;
+  const modalHeading = taskModal.querySelector(".modal-content h2");
+  if (modalHeading) modalHeading.textContent = "افزودن کار جدید";
+  const submitButton = taskForm.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.textContent = "ثبت کار";
 
   taskForm.reset();
   selectedGregorianDate = null;
@@ -906,21 +917,18 @@ taskForm.addEventListener("submit", async function (event) {
   const title = taskTitle.value.trim();
   const description = taskDescription.value.trim();
   const difficulty = taskDifficulty.value;
+  const existingTask = editingTaskId == null
+    ? null
+    : tasks.find((item) => String(item.id) === String(editingTaskId));
 
-  if (
-    !title ||
-    !taskDate.value ||
-    !selectedGregorianDate ||
-    !points[difficulty]
-  ) {
+  if (!title || !taskDate.value || !selectedGregorianDate || !points[difficulty]) {
     alert("لطفاً اطلاعات کار را کامل وارد کن و تاریخ را از تقویم انتخاب کن.");
     return;
   }
 
   const gregorianDate = selectedGregorianDate;
-
-  if (gregorianDate < getToday()) {
-    alert("تاریخ انجام کار نمی‌تواند در گذشته باشد.");
+  if (gregorianDate < getToday() && (!existingTask || gregorianDate !== existingTask.date)) {
+    alert("تاریخ جدید کار نمی‌تواند در گذشته باشد.");
     return;
   }
 
@@ -929,55 +937,91 @@ taskForm.addEventListener("submit", async function (event) {
     return;
   }
 
-  const newTask = {
-    id: Date.now(),
-    title: title,
-    description: description,
-    date: gregorianDate,
-    difficulty: difficulty,
-    points: points[difficulty],
-    completed: false,
-    completedDate: null,
-    groupId: taskGroupSelect ? taskGroupSelect.value || null : null,
-  };
-
-  const submitButton =
-    event.submitter ||
-    taskForm.querySelector('button[type="submit"], input[type="submit"]') ||
-    taskSubmitButton;
-
+  const submitButton = event.submitter || taskForm.querySelector('button[type="submit"]');
   if (submitButton) submitButton.disabled = true;
 
   try {
-    // ابتدا کار در سایت ذخیره می‌شود
-    tasks.push(newTask);
+    if (existingTask) {
+      const oldPoints = Number(existingTask.points) || points[existingTask.difficulty] || 0;
+      existingTask.title = title;
+      existingTask.description = description;
+      existingTask.date = gregorianDate;
+      existingTask.difficulty = difficulty;
+      existingTask.points = points[difficulty];
+      existingTask.groupId = taskGroupSelect ? taskGroupSelect.value || null : null;
+      if (existingTask.completed) score += existingTask.points - oldPoints;
 
+      saveData();
+      renderTasks();
+      showFeedback("تغییرات کار ذخیره شد. ✅");
+      closeTaskModal();
+      return;
+    }
+
+    const newTask = {
+      id: Date.now(), title, description, date: gregorianDate,
+      difficulty, points: points[difficulty], completed: false,
+      completedDate: null,
+      groupId: taskGroupSelect ? taskGroupSelect.value || null : null,
+    };
+    tasks.push(newTask);
     saveData();
     renderTasks();
 
-    // در صورت انتخاب کاربر، یادآور هم ساخته می‌شود
     if (taskReminderEnabled.checked) {
       try {
         await createTaskReminder(newTask);
         await loadReminders();
-
         showFeedback("✨ کار و یادآورش با موفقیت ثبت شدند!");
       } catch (error) {
         alert("کار ثبت شد، اما ساخت یادآورش موفق نبود:\n" + error.message);
-
         showFeedback("کار جدیدت ثبت شد؛ اما یادآورش نیاز به بررسی دارد.");
       }
     } else {
       showFeedback("✨ یک کار جدید ثبت کردی؛ شروع خوبی داشته باش!");
     }
-
     closeTaskModal();
   } catch (error) {
-    alert("ثبت کار ناموفق بود: " + error.message);
+    alert("ذخیره کار ناموفق بود: " + error.message);
   } finally {
     if (submitButton) submitButton.disabled = false;
   }
 });
+
+// ویرایش کارهای قبلی؛ امکان تغییر گروه از همین فرم وجود دارد.
+function editTask(taskId) {
+  const task = tasks.find((item) => String(item.id) === String(taskId));
+  if (!task) return;
+
+  editingTaskId = task.id;
+  taskForm.reset();
+  updateTaskGroupSelect();
+  taskTitle.value = task.title || "";
+  taskDescription.value = task.description || "";
+  taskDifficulty.value = task.difficulty || "easy";
+  selectedGregorianDate = task.date || null;
+  taskDate.value = task.date ? toPersianDate(task.date) : "";
+  if (taskGroupSelect) taskGroupSelect.value = task.groupId == null ? "" : String(task.groupId);
+
+  // یادآورهای مستقل در بخش یادآورها ویرایش می‌شوند؛ هنگام ویرایش کار، یادآور تکراری نساز.
+  taskReminderEnabled.checked = false;
+  taskReminderFields.style.display = "none";
+  taskReminderType.value = "once";
+  taskReminderDateTime.value = "";
+  taskReminderTime.value = "";
+  setSelectedWeekdays(taskReminderWeekdays, []);
+  taskReminderOnceFields.style.display = "block";
+  taskReminderRecurringFields.style.display = "none";
+  taskReminderWeekdays.style.display = "none";
+
+  pointsPreview.textContent = `امتیاز این کار: ${points[taskDifficulty.value]}`;
+  const modalHeading = taskModal.querySelector(".modal-content h2");
+  if (modalHeading) modalHeading.textContent = "ویرایش کار";
+  const submitButton = taskForm.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.textContent = "ذخیره تغییرات";
+  taskModal.style.display = "flex";
+  taskTitle.focus();
+}
 
 // حذف یادآورهای وابسته به یک کار
 
@@ -1119,6 +1163,15 @@ function createTaskElement(task) {
 
     actions.appendChild(completeButton);
   }
+
+  const editButton = document.createElement("button");
+  editButton.type = "button";
+  editButton.className = "edit-task-btn";
+  editButton.textContent = "ویرایش";
+  editButton.addEventListener("click", function () {
+    editTask(task.id);
+  });
+  actions.appendChild(editButton);
 
   const deleteButton = document.createElement("button");
 
