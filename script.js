@@ -433,7 +433,7 @@ async function loadReminders() {
 
 function updateTelegramStatus(connected) {
   if (connected) {
-    telegramStatus.textContent = "حساب تلگرام شما به هانیه متصل است. ✅";
+    telegramStatus.textContent = "حساب تلگرام شما به حانیه متصل است. ✅";
     telegramConnectBtn.textContent = "اتصال مجدد تلگرام";
   } else {
     telegramStatus.textContent = "حساب تلگرام هنوز متصل نشده است.";
@@ -666,19 +666,27 @@ function renderReminders() {
     } else {
       const days = JSON.parse(reminder.weekdays || "[]");
       const names = {
-        0: "یکشنبه", 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه",
-        4: "پنجشنبه", 5: "جمعه", 6: "شنبه",
+        0: "یکشنبه",
+        1: "دوشنبه",
+        2: "سه‌شنبه",
+        3: "چهارشنبه",
+        4: "پنجشنبه",
+        5: "جمعه",
+        6: "شنبه",
       };
       schedule.textContent =
-        "روزها: " + days.map((day) => names[day]).join("، ") +
-        " | ساعت: " + reminder.time_of_day;
+        "روزها: " +
+        days.map((day) => names[day]).join("، ") +
+        " | ساعت: " +
+        reminder.time_of_day;
     }
 
     const toggleButton = document.createElement("button");
     toggleButton.type = "button";
     toggleButton.className = "reminder-details-toggle";
     toggleButton.setAttribute("aria-expanded", "false");
-    toggleButton.innerHTML = '<span aria-hidden="true">⌄</span><span>جزئیات</span>';
+    toggleButton.innerHTML =
+      '<span aria-hidden="true">⌄</span><span>جزئیات</span>';
 
     const details = document.createElement("div");
     details.className = "reminder-item-details";
@@ -686,7 +694,8 @@ function renderReminders() {
     const message = document.createElement("p");
     message.textContent = reminder.message || "بدون توضیحات";
     const next = document.createElement("p");
-    next.textContent = "ارسال بعدی: " + formatIranTimestamp(reminder.next_run_at);
+    next.textContent =
+      "ارسال بعدی: " + formatIranTimestamp(reminder.next_run_at);
     details.append(message, next);
 
     toggleButton.addEventListener("click", () => {
@@ -694,7 +703,9 @@ function renderReminders() {
       details.hidden = !willExpand;
       toggleButton.setAttribute("aria-expanded", String(willExpand));
       toggleButton.querySelector("span").textContent = willExpand ? "⌃" : "⌄";
-      toggleButton.querySelectorAll("span")[1].textContent = willExpand ? "بستن جزئیات" : "جزئیات";
+      toggleButton.querySelectorAll("span")[1].textContent = willExpand
+        ? "بستن جزئیات"
+        : "جزئیات";
       item.classList.toggle("is-expanded", willExpand);
     });
     header.append(title, toggleButton);
@@ -927,17 +938,26 @@ taskForm.addEventListener("submit", async function (event) {
   const title = taskTitle.value.trim();
   const description = taskDescription.value.trim();
   const difficulty = taskDifficulty.value;
-  const existingTask = editingTaskId == null
-    ? null
-    : tasks.find((item) => String(item.id) === String(editingTaskId));
+  const existingTask =
+    editingTaskId == null
+      ? null
+      : tasks.find((item) => String(item.id) === String(editingTaskId));
 
-  if (!title || !taskDate.value || !selectedGregorianDate || !points[difficulty]) {
+  if (
+    !title ||
+    !taskDate.value ||
+    !selectedGregorianDate ||
+    !points[difficulty]
+  ) {
     alert("لطفاً اطلاعات کار را کامل وارد کن و تاریخ را از تقویم انتخاب کن.");
     return;
   }
 
   const gregorianDate = selectedGregorianDate;
-  if (gregorianDate < getToday() && (!existingTask || gregorianDate !== existingTask.date)) {
+  if (
+    gregorianDate < getToday() &&
+    (!existingTask || gregorianDate !== existingTask.date)
+  ) {
     alert("تاریخ جدید کار نمی‌تواند در گذشته باشد.");
     return;
   }
@@ -947,18 +967,22 @@ taskForm.addEventListener("submit", async function (event) {
     return;
   }
 
-  const submitButton = event.submitter || taskForm.querySelector('button[type="submit"]');
+  const submitButton =
+    event.submitter || taskForm.querySelector('button[type="submit"]');
   if (submitButton) submitButton.disabled = true;
 
   try {
     if (existingTask) {
-      const oldPoints = Number(existingTask.points) || points[existingTask.difficulty] || 0;
+      const oldPoints =
+        Number(existingTask.points) || points[existingTask.difficulty] || 0;
       existingTask.title = title;
       existingTask.description = description;
       existingTask.date = gregorianDate;
       existingTask.difficulty = difficulty;
       existingTask.points = points[difficulty];
-      existingTask.groupId = taskGroupSelect ? taskGroupSelect.value || null : null;
+      existingTask.groupId = taskGroupSelect
+        ? taskGroupSelect.value || null
+        : null;
       if (existingTask.completed) score += existingTask.points - oldPoints;
 
       saveData();
@@ -969,8 +993,13 @@ taskForm.addEventListener("submit", async function (event) {
     }
 
     const newTask = {
-      id: Date.now(), title, description, date: gregorianDate,
-      difficulty, points: points[difficulty], completed: false,
+      id: Date.now(),
+      title,
+      description,
+      date: gregorianDate,
+      difficulty,
+      points: points[difficulty],
+      completed: false,
       completedDate: null,
       groupId: taskGroupSelect ? taskGroupSelect.value || null : null,
     };
@@ -1011,7 +1040,8 @@ function editTask(taskId) {
   taskDifficulty.value = task.difficulty || "easy";
   selectedGregorianDate = task.date || null;
   taskDate.value = task.date ? toPersianDate(task.date) : "";
-  if (taskGroupSelect) taskGroupSelect.value = task.groupId == null ? "" : String(task.groupId);
+  if (taskGroupSelect)
+    taskGroupSelect.value = task.groupId == null ? "" : String(task.groupId);
 
   // یادآورهای مستقل در بخش یادآورها ویرایش می‌شوند؛ هنگام ویرایش کار، یادآور تکراری نساز.
   taskReminderEnabled.checked = false;
@@ -1170,13 +1200,18 @@ function createTaskElement(task) {
   toggleButton.type = "button";
   toggleButton.className = "task-details-toggle";
   toggleButton.setAttribute("aria-expanded", "false");
-  toggleButton.innerHTML = '<span class="task-toggle-arrow" aria-hidden="true">⌄</span><span class="task-toggle-label">جزئیات</span>';
+  toggleButton.innerHTML =
+    '<span class="task-toggle-arrow" aria-hidden="true">⌄</span><span class="task-toggle-label">جزئیات</span>';
   toggleButton.addEventListener("click", () => {
     const expanded = !details.hidden;
     details.hidden = expanded;
     toggleButton.setAttribute("aria-expanded", String(!expanded));
-    toggleButton.querySelector(".task-toggle-arrow").textContent = expanded ? "⌄" : "⌃";
-    toggleButton.querySelector(".task-toggle-label").textContent = expanded ? "جزئیات" : "بستن جزئیات";
+    toggleButton.querySelector(".task-toggle-arrow").textContent = expanded
+      ? "⌄"
+      : "⌃";
+    toggleButton.querySelector(".task-toggle-label").textContent = expanded
+      ? "جزئیات"
+      : "بستن جزئیات";
     item.classList.toggle("is-expanded", !expanded);
   });
   actions.appendChild(toggleButton);
@@ -1395,7 +1430,11 @@ function initializeTaskGroupsUI() {
   const statusFilter = document.createElement("select");
   statusFilter.id = "taskStatusFilter";
   statusFilter.setAttribute("aria-label", "فیلتر وضعیت کارها");
-  [["all", "همهٔ کارها"], ["pending", "انجام‌نشده‌ها"], ["completed", "انجام‌شده‌ها"]].forEach(([value, label]) => {
+  [
+    ["all", "همهٔ کارها"],
+    ["pending", "انجام‌نشده‌ها"],
+    ["completed", "انجام‌شده‌ها"],
+  ].forEach(([value, label]) => {
     const option = document.createElement("option");
     option.value = value;
     option.textContent = label;
@@ -1406,26 +1445,38 @@ function initializeTaskGroupsUI() {
   expandAllButton.className = "task-view-btn";
   expandAllButton.textContent = "بازکردن جزئیات همه";
   expandAllButton.addEventListener("click", () => {
-    taskGroupsBoard.querySelectorAll(".task-item-details").forEach((details) => { details.hidden = false; });
-    taskGroupsBoard.querySelectorAll(".task-details-toggle").forEach((button) => {
-      button.setAttribute("aria-expanded", "true");
-      button.querySelector(".task-toggle-arrow").textContent = "⌃";
-      button.querySelector(".task-toggle-label").textContent = "بستن جزئیات";
-      button.closest(".task-item")?.classList.add("is-expanded");
-    });
+    taskGroupsBoard
+      .querySelectorAll(".task-item-details")
+      .forEach((details) => {
+        details.hidden = false;
+      });
+    taskGroupsBoard
+      .querySelectorAll(".task-details-toggle")
+      .forEach((button) => {
+        button.setAttribute("aria-expanded", "true");
+        button.querySelector(".task-toggle-arrow").textContent = "⌃";
+        button.querySelector(".task-toggle-label").textContent = "بستن جزئیات";
+        button.closest(".task-item")?.classList.add("is-expanded");
+      });
   });
   const collapseAllButton = document.createElement("button");
   collapseAllButton.type = "button";
   collapseAllButton.className = "task-view-btn";
   collapseAllButton.textContent = "بستن جزئیات همه";
   collapseAllButton.addEventListener("click", () => {
-    taskGroupsBoard.querySelectorAll(".task-item-details").forEach((details) => { details.hidden = true; });
-    taskGroupsBoard.querySelectorAll(".task-details-toggle").forEach((button) => {
-      button.setAttribute("aria-expanded", "false");
-      button.querySelector(".task-toggle-arrow").textContent = "⌄";
-      button.querySelector(".task-toggle-label").textContent = "جزئیات";
-      button.closest(".task-item")?.classList.remove("is-expanded");
-    });
+    taskGroupsBoard
+      .querySelectorAll(".task-item-details")
+      .forEach((details) => {
+        details.hidden = true;
+      });
+    taskGroupsBoard
+      .querySelectorAll(".task-details-toggle")
+      .forEach((button) => {
+        button.setAttribute("aria-expanded", "false");
+        button.querySelector(".task-toggle-arrow").textContent = "⌄";
+        button.querySelector(".task-toggle-label").textContent = "جزئیات";
+        button.closest(".task-item")?.classList.remove("is-expanded");
+      });
   });
   const viewActions = document.createElement("div");
   viewActions.className = "task-view-actions";
@@ -1484,7 +1535,8 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
   groupToggle.type = "button";
   groupToggle.className = "task-group-collapse-btn";
   groupToggle.setAttribute("aria-expanded", "false");
-  groupToggle.innerHTML = '<span aria-hidden="true">⌄</span><span>نمایش کارها</span>';
+  groupToggle.innerHTML =
+    '<span aria-hidden="true">⌄</span><span>نمایش کارها</span>';
 
   if (!isUngrouped) {
     const renameButton = document.createElement("button");
@@ -1513,7 +1565,9 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
     taskList.hidden = !willExpand;
     groupToggle.setAttribute("aria-expanded", String(willExpand));
     groupToggle.querySelector("span").textContent = willExpand ? "⌃" : "⌄";
-    groupToggle.querySelectorAll("span")[1].textContent = willExpand ? "پنهان‌کردن کارها" : "نمایش کارها";
+    groupToggle.querySelectorAll("span")[1].textContent = willExpand
+      ? "پنهان‌کردن کارها"
+      : "نمایش کارها";
     card.classList.toggle("is-expanded", willExpand);
   });
 
@@ -1561,11 +1615,20 @@ function renderTasks() {
     const groupList = taskGroupsBoard.querySelector(".task-groups-list");
     if (groupList) {
       groupList.innerHTML = "";
-      const query = (document.getElementById("taskSearchInput")?.value || "").trim().toLocaleLowerCase();
-      const statusFilter = document.getElementById("taskStatusFilter")?.value || "all";
+      const query = (document.getElementById("taskSearchInput")?.value || "")
+        .trim()
+        .toLocaleLowerCase();
+      const statusFilter =
+        document.getElementById("taskStatusFilter")?.value || "all";
       const visibleTasks = tasks.filter((task) => {
-        const matchesText = !query || `${task.title || ""} ${task.description || ""}`.toLocaleLowerCase().includes(query);
-        const matchesStatus = statusFilter === "all" || (statusFilter === "completed" ? task.completed : !task.completed);
+        const matchesText =
+          !query ||
+          `${task.title || ""} ${task.description || ""}`
+            .toLocaleLowerCase()
+            .includes(query);
+        const matchesStatus =
+          statusFilter === "all" ||
+          (statusFilter === "completed" ? task.completed : !task.completed);
         return matchesText && matchesStatus;
       });
 
@@ -1578,7 +1641,9 @@ function renderTasks() {
         }
       });
 
-      const knownGroupIds = new Set(taskGroups.map((group) => String(group.id)));
+      const knownGroupIds = new Set(
+        taskGroups.map((group) => String(group.id)),
+      );
       const ungroupedTasks = visibleTasks.filter(
         (task) => !task.groupId || !knownGroupIds.has(String(task.groupId)),
       );
@@ -1596,14 +1661,19 @@ function renderTasks() {
       if (taskGroups.length === 0 && ungroupedTasks.length === 0) {
         const empty = document.createElement("p");
         empty.className = "task-groups-empty-state";
-        empty.textContent = query || statusFilter !== "all"
-          ? "کاری با این جست‌وجو یا فیلتر پیدا نشد. عبارت یا وضعیت را تغییر بده."
-          : "هنوز گروهی نساخته‌ای. نام گروه را بالا وارد کن و «افزودن گروه» را بزن.";
+        empty.textContent =
+          query || statusFilter !== "all"
+            ? "کاری با این جست‌وجو یا فیلتر پیدا نشد. عبارت یا وضعیت را تغییر بده."
+            : "هنوز گروهی نساخته‌ای. نام گروه را بالا وارد کن و «افزودن گروه» را بزن.";
         groupList.appendChild(empty);
-      } else if ((query || statusFilter !== "all") && visibleTasks.length === 0) {
+      } else if (
+        (query || statusFilter !== "all") &&
+        visibleTasks.length === 0
+      ) {
         const empty = document.createElement("p");
         empty.className = "task-groups-empty-state";
-        empty.textContent = "کاری با این جست‌وجو یا فیلتر پیدا نشد. عبارت یا وضعیت را تغییر بده.";
+        empty.textContent =
+          "کاری با این جست‌وجو یا فیلتر پیدا نشد. عبارت یا وضعیت را تغییر بده.";
         groupList.appendChild(empty);
       }
     }
@@ -1632,26 +1702,54 @@ function reportText(tag, className, value) {
 }
 
 function getTaskGroupName(task) {
-  const group = taskGroups.find((item) => String(item.id) === String(task.groupId || ""));
+  const group = taskGroups.find(
+    (item) => String(item.id) === String(task.groupId || ""),
+  );
   return group ? group.name : "بدون گروه";
 }
 
 function getReminderScheduleText(reminder) {
   if (reminder.schedule_type === "once") {
-    const timestamp = reminder.scheduled_at ? Math.floor(new Date(reminder.scheduled_at).getTime() / 1000) : null;
-    return "یک‌بار در " + (timestamp ? formatIranTimestamp(timestamp) : "زمان نامشخص");
+    const timestamp = reminder.scheduled_at
+      ? Math.floor(new Date(reminder.scheduled_at).getTime() / 1000)
+      : null;
+    return (
+      "یک‌بار در " +
+      (timestamp ? formatIranTimestamp(timestamp) : "زمان نامشخص")
+    );
   }
   if (reminder.schedule_type === "daily") {
     return "هر روز، ساعت " + (reminder.time_of_day || "نامشخص");
   }
-  const dayNames = { 0: "یکشنبه", 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه", 4: "پنجشنبه", 5: "جمعه", 6: "شنبه" };
+  const dayNames = {
+    0: "یکشنبه",
+    1: "دوشنبه",
+    2: "سه‌شنبه",
+    3: "چهارشنبه",
+    4: "پنجشنبه",
+    5: "جمعه",
+    6: "شنبه",
+  };
   let days = [];
-  try { days = JSON.parse(reminder.weekdays || "[]"); } catch (_) { days = []; }
-  return "هر هفته: " + (days.map((day) => dayNames[day] || day).join("، ") || "روز مشخص نشده") + "؛ ساعت " + (reminder.time_of_day || "نامشخص");
+  try {
+    days = JSON.parse(reminder.weekdays || "[]");
+  } catch (_) {
+    days = [];
+  }
+  return (
+    "هر هفته: " +
+    (days.map((day) => dayNames[day] || day).join("، ") || "روز مشخص نشده") +
+    "؛ ساعت " +
+    (reminder.time_of_day || "نامشخص")
+  );
 }
 
 function addReportSection(parent, title, level = 2) {
-  const heading = reportText("h" + level, "report-heading report-heading-level-" + level, title);
+  const heading = reportText(
+    "h" + level,
+    "report-heading report-heading-level-" + level,
+    title,
+  );
   parent.appendChild(heading);
   return heading;
 }
@@ -1661,16 +1759,24 @@ function renderReport() {
   reportDocument.innerHTML = "";
 
   const now = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-    timeZone: "Asia/Tehran", dateStyle: "full", timeStyle: "short"
+    timeZone: "Asia/Tehran",
+    dateStyle: "full",
+    timeStyle: "short",
   }).format(new Date());
 
   const completed = tasks.filter((task) => task.completed);
   const pending = tasks.filter((task) => !task.completed);
   const overdue = pending.filter((task) => task.date && task.date < getToday());
 
-  reportDocument.appendChild(reportText("p", "report-kicker", "HANIYEH | گزارش مدیریتی"));
-  reportDocument.appendChild(reportText("h1", "report-title", "گزارش کامل کارها و یادآورها"));
-  reportDocument.appendChild(reportText("p", "report-generated", "زمان تهیه گزارش: " + now + " (تهران)"));
+  reportDocument.appendChild(
+    reportText("p", "report-kicker", "HANIYEH | گزارش مدیریتی"),
+  );
+  reportDocument.appendChild(
+    reportText("h1", "report-title", "گزارش کامل کارها و یادآورها"),
+  );
+  reportDocument.appendChild(
+    reportText("p", "report-generated", "زمان تهیه گزارش: " + now + " (تهران)"),
+  );
 
   addReportSection(reportDocument, "۱. خلاصه وضعیت", 2);
   const stats = document.createElement("div");
@@ -1685,79 +1791,161 @@ function renderReport() {
   ].forEach(([label, value]) => {
     const card = document.createElement("div");
     card.className = "report-stat-card";
-    card.append(reportText("span", "report-stat-label", label), reportText("strong", "report-stat-value", value));
+    card.append(
+      reportText("span", "report-stat-label", label),
+      reportText("strong", "report-stat-value", value),
+    );
     stats.appendChild(card);
   });
   reportDocument.appendChild(stats);
 
   addReportSection(reportDocument, "۲. کارها به تفکیک گروه", 2);
-  const groups = [...taskGroups.map((group) => ({ id: String(group.id), name: group.name })), { id: "__ungrouped__", name: "بدون گروه" }];
+  const groups = [
+    ...taskGroups.map((group) => ({ id: String(group.id), name: group.name })),
+    { id: "__ungrouped__", name: "بدون گروه" },
+  ];
   let taskHeadingIndex = 1;
   groups.forEach((group) => {
-    const groupTasks = tasks.filter((task) => {
-      if (group.id === "__ungrouped__") return !task.groupId || !taskGroups.some((known) => String(known.id) === String(task.groupId));
-      return String(task.groupId || "") === group.id;
-    }).sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999")));
+    const groupTasks = tasks
+      .filter((task) => {
+        if (group.id === "__ungrouped__")
+          return (
+            !task.groupId ||
+            !taskGroups.some(
+              (known) => String(known.id) === String(task.groupId),
+            )
+          );
+        return String(task.groupId || "") === group.id;
+      })
+      .sort((a, b) =>
+        String(a.date || "9999").localeCompare(String(b.date || "9999")),
+      );
     if (!groupTasks.length) return;
-    addReportSection(reportDocument, "۲." + taskHeadingIndex + " «" + group.name + "»", 3);
+    addReportSection(
+      reportDocument,
+      "۲." + taskHeadingIndex + " «" + group.name + "»",
+      3,
+    );
     taskHeadingIndex++;
     groupTasks.forEach((task, index) => {
       const entry = document.createElement("section");
       entry.className = "report-entry";
-      entry.appendChild(reportText("h4", "report-entry-title", (index + 1) + ". " + task.title));
+      entry.appendChild(
+        reportText("h4", "report-entry-title", index + 1 + ". " + task.title),
+      );
       const details = document.createElement("dl");
       details.className = "report-details";
       const pairs = [
-        ["وضعیت", task.completed ? "انجام‌شده" : (task.date && task.date < getToday() ? "انجام‌نشده؛ موعد گذشته" : "انجام‌نشده")],
+        [
+          "وضعیت",
+          task.completed
+            ? "انجام‌شده"
+            : task.date && task.date < getToday()
+              ? "انجام‌نشده؛ موعد گذشته"
+              : "انجام‌نشده",
+        ],
         ["گروه", getTaskGroupName(task)],
         ["تاریخ موعد", task.date ? toPersianDate(task.date) : "ثبت نشده"],
-        ["تاریخ انجام", task.completedDate ? toPersianDate(task.completedDate) : "—"],
-        ["سختی", ({ easy: "آسان", medium: "متوسط", hard: "سخت" })[task.difficulty] || "نامشخص"],
+        [
+          "تاریخ انجام",
+          task.completedDate ? toPersianDate(task.completedDate) : "—",
+        ],
+        [
+          "سختی",
+          { easy: "آسان", medium: "متوسط", hard: "سخت" }[task.difficulty] ||
+            "نامشخص",
+        ],
         ["امتیاز", task.points == null ? "—" : task.points],
         ["توضیحات", task.description || "بدون توضیحات"],
       ];
       pairs.forEach(([label, value]) => {
-        details.append(reportText("dt", "", label), reportText("dd", "", value));
+        details.append(
+          reportText("dt", "", label),
+          reportText("dd", "", value),
+        );
       });
       entry.appendChild(details);
-      const linkedReminders = reminders.filter((reminder) => String(reminder.task_id || "") === String(task.id));
-      entry.appendChild(reportText("p", "report-linked-reminders", linkedReminders.length ? "یادآورهای مرتبط: " + linkedReminders.map((item) => item.title).join("، ") : "یادآور مرتبط: ندارد"));
+      const linkedReminders = reminders.filter(
+        (reminder) => String(reminder.task_id || "") === String(task.id),
+      );
+      entry.appendChild(
+        reportText(
+          "p",
+          "report-linked-reminders",
+          linkedReminders.length
+            ? "یادآورهای مرتبط: " +
+                linkedReminders.map((item) => item.title).join("، ")
+            : "یادآور مرتبط: ندارد",
+        ),
+      );
       reportDocument.appendChild(entry);
     });
   });
-  if (tasks.length === 0) reportDocument.appendChild(reportText("p", "report-empty", "هنوز کاری ثبت نشده است."));
+  if (tasks.length === 0)
+    reportDocument.appendChild(
+      reportText("p", "report-empty", "هنوز کاری ثبت نشده است."),
+    );
 
   addReportSection(reportDocument, "۳. فهرست کامل یادآورها", 2);
   if (!getSessionToken()) {
-    reportDocument.appendChild(reportText("p", "report-notice", "برای نمایش یادآورهای ثبت‌شده، ابتدا حساب تلگرام را متصل کن. در حال حاضر امکان دریافت فهرست یادآورها وجود ندارد."));
+    reportDocument.appendChild(
+      reportText(
+        "p",
+        "report-notice",
+        "برای نمایش یادآورهای ثبت‌شده، ابتدا حساب تلگرام را متصل کن. در حال حاضر امکان دریافت فهرست یادآورها وجود ندارد.",
+      ),
+    );
   } else if (reminders.length === 0) {
-    reportDocument.appendChild(reportText("p", "report-empty", "یادآوری ثبت نشده است."));
+    reportDocument.appendChild(
+      reportText("p", "report-empty", "یادآوری ثبت نشده است."),
+    );
   } else {
     const reminderGroups = new Map();
     reminders.forEach((reminder) => {
-      const linkedTask = tasks.find((task) => String(task.id) === String(reminder.task_id || ""));
-      const groupName = linkedTask ? getTaskGroupName(linkedTask) : "یادآور مستقل";
+      const linkedTask = tasks.find(
+        (task) => String(task.id) === String(reminder.task_id || ""),
+      );
+      const groupName = linkedTask
+        ? getTaskGroupName(linkedTask)
+        : "یادآور مستقل";
       if (!reminderGroups.has(groupName)) reminderGroups.set(groupName, []);
       reminderGroups.get(groupName).push({ reminder, linkedTask });
     });
     let reminderSectionIndex = 1;
     reminderGroups.forEach((items, groupName) => {
-      addReportSection(reportDocument, "۳." + reminderSectionIndex + " «" + groupName + "»", 3);
+      addReportSection(
+        reportDocument,
+        "۳." + reminderSectionIndex + " «" + groupName + "»",
+        3,
+      );
       reminderSectionIndex++;
       items.forEach(({ reminder, linkedTask }, index) => {
         const entry = document.createElement("section");
         entry.className = "report-entry report-reminder-entry";
-        entry.appendChild(reportText("h4", "report-entry-title", (index + 1) + ". " + (reminder.title || "یادآور بدون عنوان")));
+        entry.appendChild(
+          reportText(
+            "h4",
+            "report-entry-title",
+            index + 1 + ". " + (reminder.title || "یادآور بدون عنوان"),
+          ),
+        );
         const details = document.createElement("dl");
         details.className = "report-details";
-        const nextRun = reminder.next_run_at ? formatIranTimestamp(reminder.next_run_at) : "نامشخص";
+        const nextRun = reminder.next_run_at
+          ? formatIranTimestamp(reminder.next_run_at)
+          : "نامشخص";
         [
           ["گروه", groupName],
           ["کار مرتبط", linkedTask ? linkedTask.title : "یادآور مستقل"],
           ["زمان‌بندی", getReminderScheduleText(reminder)],
           ["ارسال بعدی", nextRun],
           ["متن یادآور", reminder.message || "بدون توضیحات"],
-        ].forEach(([label, value]) => details.append(reportText("dt", "", label), reportText("dd", "", value)));
+        ].forEach(([label, value]) =>
+          details.append(
+            reportText("dt", "", label),
+            reportText("dd", "", value),
+          ),
+        );
         entry.appendChild(details);
         reportDocument.appendChild(entry);
       });
@@ -1765,12 +1953,22 @@ function renderReport() {
   }
 
   addReportSection(reportDocument, "۴. یادداشت", 2);
-  reportDocument.appendChild(reportText("p", "report-footnote", "تاریخ‌های کارها بر اساس اطلاعات ثبت‌شده در برنامه نمایش داده می‌شوند. ساعت دقیق فقط برای یادآورهایی نمایش داده می‌شود که زمان‌بندی آن‌ها در سیستم ثبت شده است."));
+  reportDocument.appendChild(
+    reportText(
+      "p",
+      "report-footnote",
+      "تاریخ‌های کارها بر اساس اطلاعات ثبت‌شده در برنامه نمایش داده می‌شوند. ساعت دقیق فقط برای یادآورهایی نمایش داده می‌شود که زمان‌بندی آن‌ها در سیستم ثبت شده است.",
+    ),
+  );
 }
 
 async function openReport() {
   if (getSessionToken()) {
-    try { await loadReminders(); } catch (_) { /* وضعیت یادآورها در گزارش مشخص می‌شود */ }
+    try {
+      await loadReminders();
+    } catch (_) {
+      /* وضعیت یادآورها در گزارش مشخص می‌شود */
+    }
   }
   renderReport();
   reportPage.classList.add("is-open");
