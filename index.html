@@ -147,6 +147,9 @@
             <button id="clearCompletedBtn" class="secondary-btn">
               پاک کردن کارهای انجام‌شده
             </button>
+            <button id="openReportBtn" class="report-open-btn">
+              📄 دیدن گزارش
+            </button>
           </div>
         </div>
 
@@ -183,6 +186,20 @@
         <p id="feedbackMessage"></p>
       </section>
     </main>
+
+    <!-- صفحه گزارش کامل -->
+    <section id="reportPage" class="report-page" aria-hidden="true">
+      <div class="report-toolbar">
+        <button type="button" id="closeReportBtn" class="secondary-btn">← بازگشت به برنامه</button>
+        <div class="report-toolbar-actions">
+          <button type="button" id="refreshReportBtn" class="secondary-btn">به‌روزرسانی گزارش</button>
+          <button type="button" id="printReportBtn" class="primary-btn">چاپ / ذخیره PDF</button>
+        </div>
+      </div>
+      <article id="reportDocument" class="report-document">
+        <p class="empty-message">برای نمایش گزارش، روی «دیدن گزارش» بزن.</p>
+      </article>
+    </section>
 
     <!-- پنجره افزودن کار -->
 
@@ -284,3 +301,4 @@
     <script src="script.js"></script>
   </body>
 </html>
+
