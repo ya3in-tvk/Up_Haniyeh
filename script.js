@@ -649,14 +649,12 @@ function renderReminders() {
     const item = document.createElement("div");
     item.className = "reminder-item";
 
+    const header = document.createElement("div");
+    header.className = "reminder-item-header";
     const title = document.createElement("h4");
     title.textContent = reminder.title;
 
-    const message = document.createElement("p");
-    message.textContent = reminder.message || "بدون توضیحات";
-
     const schedule = document.createElement("p");
-
     if (reminder.schedule_type === "once") {
       schedule.textContent =
         "زمان یادآوری: " +
@@ -667,27 +665,39 @@ function renderReminders() {
       schedule.textContent = "تکرار روزانه ساعت " + reminder.time_of_day;
     } else {
       const days = JSON.parse(reminder.weekdays || "[]");
-
       const names = {
-        0: "یکشنبه",
-        1: "دوشنبه",
-        2: "سه‌شنبه",
-        3: "چهارشنبه",
-        4: "پنجشنبه",
-        5: "جمعه",
-        6: "شنبه",
+        0: "یکشنبه", 1: "دوشنبه", 2: "سه‌شنبه", 3: "چهارشنبه",
+        4: "پنجشنبه", 5: "جمعه", 6: "شنبه",
       };
-
       schedule.textContent =
-        "روزها: " +
-        days.map((day) => names[day]).join("، ") +
-        " | ساعت: " +
-        reminder.time_of_day;
+        "روزها: " + days.map((day) => names[day]).join("، ") +
+        " | ساعت: " + reminder.time_of_day;
     }
 
+    const toggleButton = document.createElement("button");
+    toggleButton.type = "button";
+    toggleButton.className = "reminder-details-toggle";
+    toggleButton.setAttribute("aria-expanded", "false");
+    toggleButton.innerHTML = '<span aria-hidden="true">⌄</span><span>جزئیات</span>';
+
+    const details = document.createElement("div");
+    details.className = "reminder-item-details";
+    details.hidden = true;
+    const message = document.createElement("p");
+    message.textContent = reminder.message || "بدون توضیحات";
     const next = document.createElement("p");
-    next.textContent =
-      "ارسال بعدی: " + formatIranTimestamp(reminder.next_run_at);
+    next.textContent = "ارسال بعدی: " + formatIranTimestamp(reminder.next_run_at);
+    details.append(message, next);
+
+    toggleButton.addEventListener("click", () => {
+      const willExpand = details.hidden;
+      details.hidden = !willExpand;
+      toggleButton.setAttribute("aria-expanded", String(willExpand));
+      toggleButton.querySelector("span").textContent = willExpand ? "⌃" : "⌄";
+      toggleButton.querySelectorAll("span")[1].textContent = willExpand ? "بستن جزئیات" : "جزئیات";
+      item.classList.toggle("is-expanded", willExpand);
+    });
+    header.append(title, toggleButton);
 
     const actions = document.createElement("div");
     actions.className = "reminder-actions";
@@ -719,8 +729,8 @@ function renderReminders() {
     });
 
     actions.append(editButton, deleteButton);
-    item.append(title, message, schedule, next, actions);
-
+    details.appendChild(actions);
+    item.append(header, schedule, details);
     remindersList.appendChild(item);
   });
 }
@@ -1470,6 +1480,12 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
   const actions = document.createElement("div");
   actions.className = "task-group-management-actions";
 
+  const groupToggle = document.createElement("button");
+  groupToggle.type = "button";
+  groupToggle.className = "task-group-collapse-btn";
+  groupToggle.setAttribute("aria-expanded", "false");
+  groupToggle.innerHTML = '<span aria-hidden="true">⌄</span><span>نمایش کارها</span>';
+
   if (!isUngrouped) {
     const renameButton = document.createElement("button");
     renameButton.type = "button";
@@ -1485,11 +1501,21 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
 
     actions.append(renameButton, deleteButton);
   }
+  actions.prepend(groupToggle);
 
   header.append(titleArea, actions);
 
   const taskList = document.createElement("div");
   taskList.className = "task-group-task-list";
+  taskList.hidden = true;
+  groupToggle.addEventListener("click", () => {
+    const willExpand = taskList.hidden;
+    taskList.hidden = !willExpand;
+    groupToggle.setAttribute("aria-expanded", String(willExpand));
+    groupToggle.querySelector("span").textContent = willExpand ? "⌃" : "⌄";
+    groupToggle.querySelectorAll("span")[1].textContent = willExpand ? "پنهان‌کردن کارها" : "نمایش کارها";
+    card.classList.toggle("is-expanded", willExpand);
+  });
 
   if (groupTasks.length === 0) {
     const empty = document.createElement("p");
