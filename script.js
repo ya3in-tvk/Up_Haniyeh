@@ -1373,18 +1373,18 @@ function initializeTaskGroupsUI() {
   const tasksSection = document.querySelector(".tasks-section");
   if (!tasksSection) return;
 
-  const sectionHeader = tasksSection.querySelector(".section-header");
-  if (!sectionHeader) return;
+  const tasksSectionBody = tasksSection.querySelector("#tasksSectionBody");
+  if (!tasksSectionBody) return;
 
   // دسته‌بندی‌های قبلی فقط در همین بخش جای خود را به نمای گروهی می‌دهند.
-  tasksSection.querySelectorAll(".task-category").forEach((category) => {
+  tasksSectionBody.querySelectorAll(".task-category").forEach((category) => {
     category.style.display = "none";
   });
 
   taskGroupsBoard = document.createElement("div");
   taskGroupsBoard.id = "taskGroupsBoard";
   taskGroupsBoard.className = "task-groups-board";
-  sectionHeader.insertAdjacentElement("afterend", taskGroupsBoard);
+  tasksSectionBody.insertBefore(taskGroupsBoard, tasksSectionBody.firstChild);
 
   const groupToolbar = document.createElement("div");
   groupToolbar.className = "task-groups-toolbar";
@@ -1536,7 +1536,7 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
   groupToggle.className = "task-group-collapse-btn";
   groupToggle.setAttribute("aria-expanded", "false");
   groupToggle.innerHTML =
-    '<span aria-hidden="true">⌄</span><span>نمایش کارها</span>';
+    '<span aria-hidden="true">⌄</span><span>جزئیات</span>';
 
   if (!isUngrouped) {
     const renameButton = document.createElement("button");
@@ -1566,8 +1566,8 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
     groupToggle.setAttribute("aria-expanded", String(willExpand));
     groupToggle.querySelector("span").textContent = willExpand ? "⌃" : "⌄";
     groupToggle.querySelectorAll("span")[1].textContent = willExpand
-      ? "پنهان‌کردن کارها"
-      : "نمایش کارها";
+      ? "بستن جزئیات"
+      : "جزئیات";
     card.classList.toggle("is-expanded", willExpand);
   });
 
@@ -1985,8 +1985,32 @@ refreshReportBtn?.addEventListener("click", async () => {
 });
 printReportBtn?.addEventListener("click", () => window.print());
 
+// ==============================
+// جمع/باز کردن کل سکشن‌های یادآورها و کارها
+// ==============================
+
+function initializeSectionCollapsers() {
+  document.querySelectorAll(".section-collapse-btn").forEach((button) => {
+    const targetId = button.getAttribute("data-target");
+    const target = document.getElementById(targetId);
+    if (!target) return;
+
+    button.addEventListener("click", () => {
+      const willCollapse = !target.hidden;
+      target.hidden = willCollapse;
+      button.setAttribute("aria-expanded", String(!willCollapse));
+      const spans = button.querySelectorAll("span");
+      if (spans[0]) spans[0].textContent = willCollapse ? "⌄" : "⌃";
+      if (spans[1])
+        spans[1].textContent = willCollapse ? "باز کردن" : "جمع کردن";
+      button.closest("section")?.classList.toggle("is-collapsed", willCollapse);
+    });
+  });
+}
+
 // اجرای اولیه
 
+initializeSectionCollapsers();
 initializeTaskGroupsUI();
 renderTasks();
 initializeTelegram();
