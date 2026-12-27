@@ -113,6 +113,9 @@ let tasks = Array.isArray(savedData.tasks) ? savedData.tasks : [];
 let taskGroups = Array.isArray(savedData.taskGroups)
   ? savedData.taskGroups
   : [];
+let expandedGroupIds = new Set(
+  Array.isArray(savedData.expandedGroupIds) ? savedData.expandedGroupIds : [],
+);
 let taskGroupSelect = null;
 let editingTaskId = null;
 let score = Number(savedData.score) || 0;
@@ -136,6 +139,7 @@ function saveData() {
     JSON.stringify({
       tasks: tasks,
       taskGroups: taskGroups,
+      expandedGroupIds: Array.from(expandedGroupIds),
       score: score,
     }),
   );
@@ -1167,9 +1171,24 @@ function createTaskElement(task) {
 
   const summary = document.createElement("div");
   summary.className = "task-item-summary";
+
+  // --- اصلاح ۳: برچسب «عقب افتاده» قرمز ---
   const status = document.createElement("span");
-  status.className = `task-status-pill ${task.completed ? "is-complete" : "is-pending"}`;
-  status.textContent = task.completed ? "انجام‌شده" : "در انتظار";
+  const isOverdue =
+    !task.completed && task.date && task.date < getToday();
+  status.className = `task-status-pill ${
+    task.completed
+      ? "is-complete"
+      : isOverdue
+        ? "is-overdue"
+        : "is-pending"
+  }`;
+  status.textContent = task.completed
+    ? "انجام‌شده"
+    : isOverdue
+      ? "عقب افتاده"
+      : "در انتظار";
+
   const date = document.createElement("span");
   date.className = "task-summary-date";
   date.textContent = task.completed
@@ -1244,8 +1263,6 @@ function createTaskElement(task) {
 
 // ==============================
 // گروه‌بندی کارها در بخش «کارهای من»
-// این بخش فقط ساختار نمایش و دسته‌بندی کارها را مدیریت می‌کند.
-// کارهای قدیمی بدون groupId در گروه «بدون گروه» حفظ می‌شوند.
 // ==============================
 
 let taskGroupsBoard = null;
@@ -1364,6 +1381,7 @@ function deleteTaskGroup(groupId) {
   });
 
   taskGroups = taskGroups.filter((item) => String(item.id) !== String(groupId));
+  expandedGroupIds.delete(String(groupId));
   saveData();
   renderTasks();
   updateTaskGroupSelect();
@@ -1376,7 +1394,6 @@ function initializeTaskGroupsUI() {
   const tasksSectionBody = tasksSection.querySelector("#tasksSectionBody");
   if (!tasksSectionBody) return;
 
-  // دسته‌بندی‌های قبلی فقط در همین بخش جای خود را به نمای گروهی می‌دهند.
   tasksSectionBody.querySelectorAll(".task-category").forEach((category) => {
     category.style.display = "none";
   });
@@ -1490,7 +1507,6 @@ function initializeTaskGroupsUI() {
 
   taskGroupsBoard.append(groupToolbar, finder, groupList);
 
-  // افزودن انتخاب گروه به فرم فعلی؛ سایر فیلدهای فرم دست‌نخورده می‌مانند.
   taskGroupSelect = document.createElement("select");
   taskGroupSelect.id = "taskGroupSelect";
   taskGroupSelect.name = "taskGroupId";
@@ -1510,10 +1526,14 @@ function initializeTaskGroupsUI() {
   updateTaskGroupSelect();
 }
 
+// --- اصلاح ۱: حفظ حالت باز/بسته گروه‌ها ---
 function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
   const card = document.createElement("section");
   card.className = "task-group-card";
   if (isUngrouped) card.classList.add("task-group-card-ungrouped");
+
+  const groupKey = isUngrouped ? "__ungrouped__" : String(group.id);
+  const isOpen = expandedGroupIds.has(groupKey);
 
   const header = document.createElement("div");
   header.className = "task-group-card-header";
@@ -1534,9 +1554,10 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
   const groupToggle = document.createElement("button");
   groupToggle.type = "button";
   groupToggle.className = "task-group-collapse-btn";
-  groupToggle.setAttribute("aria-expanded", "false");
-  groupToggle.innerHTML =
-    '<span aria-hidden="true">⌄</span><span>جزئیات</span>';
+  groupToggle.setAttribute("aria-expanded", String(isOpen));
+  groupToggle.innerHTML = isOpen
+    ? '<span aria-hidden="true">⌃</span><span>بستن جزئیات</span>'
+    : '<span aria-hidden="true">⌄</span><span>جزئیات</span>';
 
   if (!isUngrouped) {
     const renameButton = document.createElement("button");
@@ -1559,16 +1580,21 @@ function createTaskGroupCard(group, groupTasks, isUngrouped = false) {
 
   const taskList = document.createElement("div");
   taskList.className = "task-group-task-list";
-  taskList.hidden = true;
+  taskList.hidden = !isOpen;
+  if (isOpen) card.classList.add("is-expanded");
+
   groupToggle.addEventListener("click", () => {
     const willExpand = taskList.hidden;
     taskList.hidden = !willExpand;
+    if (willExpand) expandedGroupIds.add(groupKey);
+    else expandedGroupIds.delete(groupKey);
     groupToggle.setAttribute("aria-expanded", String(willExpand));
     groupToggle.querySelector("span").textContent = willExpand ? "⌃" : "⌄";
     groupToggle.querySelectorAll("span")[1].textContent = willExpand
       ? "بستن جزئیات"
       : "جزئیات";
     card.classList.toggle("is-expanded", willExpand);
+    saveData();
   });
 
   if (groupTasks.length === 0) {
@@ -1610,7 +1636,6 @@ function renderTasks() {
 
   totalPoints.textContent = score;
 
-  // آمار داشبورد و امتیازها همان محاسبات قبلی را حفظ می‌کنند.
   if (taskGroupsBoard) {
     const groupList = taskGroupsBoard.querySelector(".task-groups-list");
     if (groupList) {
@@ -1778,7 +1803,8 @@ function renderReport() {
     reportText("p", "report-generated", "زمان تهیه گزارش: " + now + " (تهران)"),
   );
 
-  addReportSection(reportDocument, "۱. خلاصه وضعیت", 2);
+  // --- اصلاح ۲: حذف شماره‌ها از تیترها ---
+  addReportSection(reportDocument, "خلاصه وضعیت", 2);
   const stats = document.createElement("div");
   stats.className = "report-stats-grid";
   [
@@ -1799,12 +1825,11 @@ function renderReport() {
   });
   reportDocument.appendChild(stats);
 
-  addReportSection(reportDocument, "۲. کارها به تفکیک گروه", 2);
+  addReportSection(reportDocument, "کارها به تفکیک گروه", 2);
   const groups = [
     ...taskGroups.map((group) => ({ id: String(group.id), name: group.name })),
     { id: "__ungrouped__", name: "بدون گروه" },
   ];
-  let taskHeadingIndex = 1;
   groups.forEach((group) => {
     const groupTasks = tasks
       .filter((task) => {
@@ -1821,12 +1846,7 @@ function renderReport() {
         String(a.date || "9999").localeCompare(String(b.date || "9999")),
       );
     if (!groupTasks.length) return;
-    addReportSection(
-      reportDocument,
-      "۲." + taskHeadingIndex + " «" + group.name + "»",
-      3,
-    );
-    taskHeadingIndex++;
+    addReportSection(reportDocument, "«" + group.name + "»", 3);
     groupTasks.forEach((task, index) => {
       const entry = document.createElement("section");
       entry.className = "report-entry";
@@ -1886,7 +1906,7 @@ function renderReport() {
       reportText("p", "report-empty", "هنوز کاری ثبت نشده است."),
     );
 
-  addReportSection(reportDocument, "۳. فهرست کامل یادآورها", 2);
+  addReportSection(reportDocument, "فهرست کامل یادآورها", 2);
   if (!getSessionToken()) {
     reportDocument.appendChild(
       reportText(
@@ -1946,7 +1966,7 @@ function renderReport() {
     });
   }
 
-  addReportSection(reportDocument, "۴. یادداشت", 2);
+  addReportSection(reportDocument, "یادداشت", 2);
   reportDocument.appendChild(
     reportText(
       "p",
@@ -2014,3 +2034,8 @@ initializeSectionCollapsers();
 initializeTaskGroupsUI();
 renderTasks();
 initializeTelegram();
+
+// --- (اختیاری) به‌روزرسانی خودکار برچسب عقب‌افتاده هر دقیقه ---
+setInterval(() => {
+  renderTasks();
+}, 60 * 1000);
